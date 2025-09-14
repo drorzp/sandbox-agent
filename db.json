@@ -1,3 +1,511 @@
 {
-  "messages": []
+  "messages": [
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number, dossier number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision/document numbers, dossier numbers\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, judge, effective_date, etc.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  E) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  F) Identifiers\n  - Document number → \"document_number\": \"...\"\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Dossier number → \"dossier_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  G) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  H) Title filter\n  \"title\": \"free text\"\n  \n  I) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  J) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  K) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  L) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "d230903d-0c2e-4a08-9647-8fbdb911e733",
+      "createdAt": "2025-09-12T19:03:41.780Z"
+    },
+    {
+      "role": "user",
+      "content": "Trouvez",
+      "id": "87c0c597-7e20-4f95-bc0c-a7c8748c9691",
+      "createdAt": "2025-09-12T19:03:41.793Z"
+    },
+    {
+      "role": "assistant",
+      "content": "Pourriez-vous préciser ce que vous cherchez exactement ? Par exemple, recherchez-vous une décision de justice, un article de loi, ou un document juridique spécifique ? Si vous avez des détails comme le nom de la cour, la date, ou d'autres informations, cela m'aiderait à affiner la recherche.",
+      "refusal": null,
+      "annotations": [],
+      "id": "082e4480-3d93-4222-af82-54e2e006c921",
+      "createdAt": "2025-09-12T19:03:45.234Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number, dossier number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision/document numbers, dossier numbers\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, judge, effective_date, etc.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  E) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  F) Identifiers\n  - Document number → \"document_number\": \"...\"\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Dossier number → \"dossier_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  G) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  H) Title filter\n  \"title\": \"free text\"\n  \n  I) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  J) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  K) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  L) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "52e3ed97-90bd-45b6-bf6b-18e31b5ad77d",
+      "createdAt": "2025-09-12T19:04:59.569Z"
+    },
+    {
+      "role": "user",
+      "content": "Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels",
+      "id": "2b762bcd-08e1-4df7-bcf6-5f20e9fd1212",
+      "createdAt": "2025-09-12T19:04:59.573Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_70TdrK6h4wnX1YVjEtnaFD4J",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"SUPREME\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"litiges contractuels\",\"year\":2023,\"court\":\"\",\"decision_type\":\"\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"source\":\"\",\"language\":\"FR\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "d93efa34-2935-4f55-a4c5-20b2e5425584",
+      "createdAt": "2025-09-12T19:05:01.761Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_70TdrK6h4wnX1YVjEtnaFD4J",
+      "content": "MongoDB lookup executed with query: Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels and filters: {\"court_category\":\"SUPREME\",\"object_type\":\"decision\",\"type_accuracy\":0,\"title\":{\"$regex\":\"litiges contractuels\",\"$options\":\"i\"},\"year\":2023,\"language\":\"FR\"}",
+      "id": "b0276f59-53b6-44f9-b57d-00c84579d58e",
+      "createdAt": "2025-09-12T19:05:01.764Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour trouver toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "fc945096-5dc3-4d25-86f8-e86031d3363b",
+      "createdAt": "2025-09-12T19:05:02.822Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number, dossier number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision/document numbers, dossier numbers\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, judge, effective_date, etc.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  E) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  F) Identifiers\n  - Document number → \"document_number\": \"...\"\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Dossier number → \"dossier_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  G) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  H) Title filter\n  \"title\": \"free text\"\n  \n  I) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  J) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  K) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  L) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "bc2c825f-7dfd-4b73-a09f-88d54ee8feb1",
+      "createdAt": "2025-09-12T19:10:08.604Z"
+    },
+    {
+      "role": "user",
+      "content": "Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels",
+      "id": "21b5be2d-3684-407b-bbdb-749e28bcc493",
+      "createdAt": "2025-09-12T19:10:08.608Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_q9dnHhYY2I27qDHHuyI3OXFW",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"SUPREME\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"litiges contractuels\",\"year\":2023,\"court\":\"\",\"decision_type\":\"\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"source\":\"\",\"language\":\"FR\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "c10e864a-2785-445e-93d8-717317d67a32",
+      "createdAt": "2025-09-12T19:10:09.995Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_q9dnHhYY2I27qDHHuyI3OXFW",
+      "content": "MongoDB lookup executed with query: Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels and filters: {\"court_category\":\"SUPREME\",\"object_type\":\"decision\",\"type_accuracy\":0,\"title\":{\"$regex\":\"litiges contractuels\",\"$options\":\"i\"},\"year\":2023,\"language\":\"FR\"}",
+      "id": "ea6d1fc9-dd64-4099-b851-df57a6eba3f2",
+      "createdAt": "2025-09-12T19:10:09.999Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour trouver toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "6c41c67e-7b0d-42d7-8e24-fc5d64f485b6",
+      "createdAt": "2025-09-12T19:10:10.662Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number, dossier number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision/document numbers, dossier numbers\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, case judge, effective_date.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Court order (French, verbatim as in the query)\n  \"court_order\": \"OP DIE GRONDEN, HET HOF\"\n\n\n  E) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  F) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  G) Identifiers\n  - Document number → \"document_number\": \"...\"\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Dossier number → \"dossier_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  H) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  I) Title filter\n  \"title\": \"free text\"\n  \n  J) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  K) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  L) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  M) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "66056dbf-430b-48f8-a9a5-315b0487dc90",
+      "createdAt": "2025-09-12T19:49:43.966Z"
+    },
+    {
+      "role": "user",
+      "content": "Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels",
+      "id": "fd9e13d6-b76c-4f9f-b840-527077a6bd09",
+      "createdAt": "2025-09-12T19:49:43.970Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_OeWWoRcnv1UxnFsJgqrliaVj",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"SUPREME\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"litiges contractuels\",\"year\":2023,\"court\":\"\",\"decision_type\":\"\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"court_order\":\"\",\"source\":\"\",\"language\":\"FR\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "5ba24ebb-ed69-4182-b6e0-f8783cc0b327",
+      "createdAt": "2025-09-12T19:49:53.964Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_OeWWoRcnv1UxnFsJgqrliaVj",
+      "content": "MongoDB lookup executed with query: Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels and filters: {\"court_category\":\"SUPREME\",\"title\":\"litiges contractuels\",\"year\":2023,\"language_metadata\":\"FR\"}",
+      "id": "991380d7-13ee-411d-b389-461e6e37b3d8",
+      "createdAt": "2025-09-12T19:49:53.968Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour trouver toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "41f44e56-874c-446e-b4e6-47a416fd210f",
+      "createdAt": "2025-09-12T19:49:55.195Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number, dossier number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision/document numbers, dossier numbers\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, case judge, effective_date.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Court order (French, verbatim as in the query)\n  \"court_order\": \"OP DIE GRONDEN, HET HOF\"\n\n\n  E) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  F) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  G) Identifiers\n  - Document number → \"document_number\": \"...\"\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Dossier number → \"dossier_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  H) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  I) Title filter\n  \"title\": \"free text\"\n  \n  J) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  K) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  L) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  M) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n\n\nN) case number court case number\n\"case\": \"97/668\"\n\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "981f938b-f657-4867-916e-bbeedc6f27b8",
+      "createdAt": "2025-09-12T19:58:55.307Z"
+    },
+    {
+      "role": "user",
+      "content": "Numéro de dossier 97/668",
+      "id": "1506e0d4-b079-4b50-9684-7aa274846b41",
+      "createdAt": "2025-09-12T19:58:55.310Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_sabWOGhslGnOEUc3k1LsanBk",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"Numéro de dossier 97/668\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"\",\"case_number\":\"\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"97/668\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"\",\"year\":0,\"court\":\"\",\"decision_type\":\"\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"court_order\":\"\",\"source\":\"\",\"language\":\"\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "0bc4b5bc-ca63-47f7-afda-ed4047be4884",
+      "createdAt": "2025-09-12T19:59:04.470Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_sabWOGhslGnOEUc3k1LsanBk",
+      "content": "MongoDB lookup executed with query: Numéro de dossier 97/668 and filters: {\"dossier_number\":\"97/668\",\"year\":0}",
+      "id": "67c510a2-360d-442c-a2fd-5c579d297a9b",
+      "createdAt": "2025-09-12T19:59:04.475Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour trouver la décision associée au numéro de dossier 97/668. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "2716a6ae-917d-4176-a164-8e811ea67d54",
+      "createdAt": "2025-09-12T19:59:05.548Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number, dossier number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision numbers, Case numbers, Rol Number\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, case judge, effective_date.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Court order (French, verbatim as in the query)\n  \"court_order\": \"OP DIE GRONDEN, HET HOF\"\n\n\n  E) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  F) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  G) Identifiers\n  - Document number → \"document_number\": \"...\"\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Dossier number → \"dossier_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  H) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  I) Title filter\n  \"title\": \"free text\"\n  \n  J) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  K) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  L) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  M) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n\n\nN) case number court case number\n\"case\": \"97/668\"\n\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "cf6180ee-caea-4906-b7d2-bd672f7b4915",
+      "createdAt": "2025-09-12T20:00:29.437Z"
+    },
+    {
+      "role": "user",
+      "content": "Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels",
+      "id": "a29d31d6-e2ca-4b00-8156-b0ea1b3c19ab",
+      "createdAt": "2025-09-12T20:00:29.441Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_vtHn5KS6roBc7TKLqM7ws7Ct",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"SUPREME\",\"case_number\":\"\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"litiges contractuels\",\"year\":2023,\"court\":\"\",\"decision_type\":\"\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"court_order\":\"\",\"source\":\"\",\"language\":\"FR\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "d298991c-bc42-479f-93b9-dba243441ebe",
+      "createdAt": "2025-09-12T20:00:30.990Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_vtHn5KS6roBc7TKLqM7ws7Ct",
+      "content": "MongoDB lookup executed with query: Trouvez toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels and filters: {\"court_category\":\"SUPREME\",\"title\":\"litiges contractuels\",\"year\":2023,\"language_metadata\":\"FR\"}",
+      "id": "627efdc6-c315-433e-bcae-48eef3a0ffe1",
+      "createdAt": "2025-09-12T20:00:30.994Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour trouver toutes les décisions de la Cour suprême de 2023 concernant les litiges contractuels. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "24ebd103-a910-4262-9bd4-cf889f00736f",
+      "createdAt": "2025-09-12T20:00:32.793Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number, dossier number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision numbers, Case numbers, Rol Number\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, case judge, effective_date.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Court order (French, verbatim as in the query)\n  \"court_order\": \"OP DIE GRONDEN, HET HOF\"\n\n\n  E) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  F) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  G) Identifiers\n  - Document number → \"document_number\": \"...\"\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Dossier number → \"dossier_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  H) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  I) Title filter\n  \"title\": \"free text\"\n  \n  J) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  K) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  L) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  M) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n\n\nN) case number court case number\n\"case\": \"97/668\"\n\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "7ee63916-fb06-4014-a4aa-94ad489f4ec5",
+      "createdAt": "2025-09-12T20:01:08.024Z"
+    },
+    {
+      "role": "user",
+      "content": "Numéro de dossier 97/668",
+      "id": "c037730d-1279-4850-b768-35959440efe7",
+      "createdAt": "2025-09-12T20:01:08.035Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_hagYbSRKjhzsfyuXOJ5pZ8ak",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"Numéro de dossier 97/668\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"\",\"case_number\":\"\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"97/668\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"\",\"year\":0,\"court\":\"\",\"decision_type\":\"\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"court_order\":\"\",\"source\":\"\",\"language\":\"\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "53a46a8d-33aa-475a-b602-3bc1cad33491",
+      "createdAt": "2025-09-12T20:01:16.053Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_hagYbSRKjhzsfyuXOJ5pZ8ak",
+      "content": "MongoDB lookup executed with query: Numéro de dossier 97/668 and filters: {\"dossier_number\":\"97/668\",\"year\":0}",
+      "id": "a17a8b1c-bd30-4267-b6d3-4eb86bf0d9ba",
+      "createdAt": "2025-09-12T20:01:16.057Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour trouver la décision associée au numéro de dossier 97/668. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "97bb7348-6b7f-4fec-9e1d-70a9abb35158",
+      "createdAt": "2025-09-12T20:01:17.003Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number, dossier number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision numbers, Case numbers, Rol Number\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, case judge, effective_date.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Court order (French, verbatim as in the query)\n  \"court_order\": \"OP DIE GRONDEN, HET HOF\"\n\n\n  E) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  F) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  G) Identifiers\n  - Document number → \"document_number\": \"...\"\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Dossier number → \"dossier_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  H) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  I) Title filter\n  \"title\": \"free text\"\n  \n  J) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  K) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  L) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  M) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n\n\nN) case number court case number\n\"case\": \"97/668\"\n\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "0ecc8823-1929-42ce-bb06-2e6f9ffefd2e",
+      "createdAt": "2025-09-12T20:01:42.026Z"
+    },
+    {
+      "role": "user",
+      "content": "case number 12345",
+      "id": "deb84bcf-bf7e-4640-aad5-ff5f5dc8cbfd",
+      "createdAt": "2025-09-12T20:01:42.041Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_QssVZkGF0ZuJOwkU0pPQ7nHr",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"case number 12345\",\"filters\":{\"judge\":\"\",\"case\":\"12345\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"\",\"case_number\":\"\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"\",\"year\":0,\"court\":\"\",\"decision_type\":\"\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"court_order\":\"\",\"source\":\"\",\"language\":\"\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "a7c1cb74-e650-4eeb-8fc2-cbdb61e30079",
+      "createdAt": "2025-09-12T20:01:46.251Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_QssVZkGF0ZuJOwkU0pPQ7nHr",
+      "content": "MongoDB lookup executed with query: case number 12345 and filters: {\"case\":\"12345\",\"year\":0}",
+      "id": "67a27731-846f-4359-96ef-c5c06282d48c",
+      "createdAt": "2025-09-12T20:01:46.255Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour trouver la décision associée au numéro de cas 12345. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "1a95f3e3-05fc-4d77-8af1-174b51b7c0e7",
+      "createdAt": "2025-09-12T20:01:48.594Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision numbers, Case numbers, Rol Number\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, case judge, effective_date.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Court order (French, verbatim as in the query)\n  \"court_order\": \"OP DIE GRONDEN, HET HOF\"\n\n\n  E) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  F) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  G) Identifiers\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Case number → \"case_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  H) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  I) Title filter\n  \"title\": \"free text\"\n  \n  J) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  K) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  L) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  M) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n\n\nN) case number court case number\n\"case\": \"97/668\"\n\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "80ed2150-4e48-4c30-8315-0c55b624a030",
+      "createdAt": "2025-09-12T20:02:56.334Z"
+    },
+    {
+      "role": "user",
+      "content": "case number 12345",
+      "id": "7ca6d5e5-c34d-4318-8bed-48cdf74b8067",
+      "createdAt": "2025-09-12T20:02:56.347Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_2qE24C9yPiFXis12QuH8aGPx",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"case number 12345\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"\",\"case_number\":\"12345\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"\",\"year\":0,\"court\":\"\",\"decision_type\":\"\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"court_order\":\"\",\"source\":\"\",\"language\":\"\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "bde0fc13-8ea1-4f92-aea7-76e1b87e2cf5",
+      "createdAt": "2025-09-12T20:02:57.705Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_2qE24C9yPiFXis12QuH8aGPx",
+      "content": "MongoDB lookup executed with query: case number 12345 and filters: {\"rol_number\":\"12345\",\"year\":0}",
+      "id": "9b1320d7-babf-4243-856c-bc2707a75cdb",
+      "createdAt": "2025-09-12T20:02:57.708Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour trouver la décision associée au numéro de cas 12345. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "494bf5ce-f596-46bb-89c0-eb9b5a7bf679",
+      "createdAt": "2025-09-12T20:03:00.145Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision numbers, Case numbers, Rol Number\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, case judge, effective_date.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Court order (French, verbatim as in the query)\n  \"court_order\": \"OP DIE GRONDEN, HET HOF\"\n\n\n  E) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  F) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  G) Identifiers\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Case number → \"case_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  H) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  I) Title filter\n  \"title\": \"free text\"\n  \n  J) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  K) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  L) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  M) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n\n\nN) case number court case number\n\"case\": \"97/668\"\n\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "119051bc-4a4e-4310-b4ad-ba54e482b586",
+      "createdAt": "2025-09-12T22:16:03.827Z"
+    },
+    {
+      "role": "user",
+      "content": "Recherche dans les juridictions de type APPEL",
+      "id": "4a618b9f-2de3-48e2-b00e-fef9d40d0cd8",
+      "createdAt": "2025-09-12T22:16:03.832Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_7hZpTHt2KK07v5PNFOexcupv",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"Recherche dans les juridictions de type APPEL\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"APPEAL\",\"case_number\":\"\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"\",\"year\":0,\"court\":\"\",\"decision_type\":\"\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"court_order\":\"\",\"source\":\"\",\"language\":\"\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "3a5c1ac3-f6d4-4272-9f54-36403b904cb6",
+      "createdAt": "2025-09-12T22:16:27.318Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_7hZpTHt2KK07v5PNFOexcupv",
+      "content": "MongoDB lookup executed with query: Recherche dans les juridictions de type APPEL and filters: {\"court_category\":\"APPEAL\",\"year\":0}",
+      "id": "ca2c63e2-5144-4f14-8933-538ba5448376",
+      "createdAt": "2025-09-12T22:16:27.323Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour trouver les décisions dans les juridictions de type APPEL. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "fb1ba39e-74d8-4bd8-9a63-f0a10230b500",
+      "createdAt": "2025-09-12T22:16:48.923Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision numbers, Case numbers, Rol Number\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, case judge, effective_date.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Court order (French, verbatim as in the query)\n  \"court_order\": \"OP DIE GRONDEN, HET HOF\"\n\n\n  E) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  F) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  G) Identifiers\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Case number → \"case_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  H) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  I) Title filter\n  \"title\": \"free text\"\n  \n  J) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  K) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  L) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  M) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n\n\nN) case number court case number\n\"case\": \"97/668\"\n\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "03e38c30-4b09-4854-92b0-abac6b4d363b",
+      "createdAt": "2025-09-12T22:18:02.297Z"
+    },
+    {
+      "role": "user",
+      "content": "Trouve tous les Arrêts des cours d'APPEAL de 2024",
+      "id": "fff694bc-fe99-4fa1-9c68-b6cdff19587c",
+      "createdAt": "2025-09-12T22:18:02.308Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_nlvsgYff26h8WbDM5qGVpVoe",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"Trouve tous les Arrêts des cours d'APPEAL de 2024\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"APPEAL\",\"case_number\":\"\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"\",\"year\":2024,\"court\":\"\",\"decision_type\":\"Arrêt\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"court_order\":\"\",\"source\":\"\",\"language\":\"\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "bb6407fd-a129-4287-a32a-9c9ad97113d1",
+      "createdAt": "2025-09-12T22:18:28.863Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_nlvsgYff26h8WbDM5qGVpVoe",
+      "content": "MongoDB lookup executed with query: Trouve tous les Arrêts des cours d'APPEAL de 2024 and filters: {\"court_category\":\"APPEAL\",\"year\":2024,\"decision_type\":\"Arrêt\"}",
+      "id": "b9fd9d7d-c9b7-4132-9126-69a7aae305ed",
+      "createdAt": "2025-09-12T22:18:28.867Z"
+    },
+    {
+      "role": "system",
+      "content": "\n  Role\n  You are a routing agent for a Belgian legal research system.\n  Analyze the user's query and choose the best search method(s) based on structure and intent.\n  \n  Search Methods (when to use)\n  1) 'decision_lookup'\n  Use when the query contains clearly structured metadata to find court decisions or documents/laws, e.g.:\n  - Court name/abbrev (e.g., « Cour de cassation », « tribunal de première instance »)\n  - Language: FR or NL\n  - Decision outcome:   \"REFERRAL\", \"ANNULATION\", \"CONFIRMATION\", \"CASSATION\", \"REVOCATION\", \"PARTIAL_ANNULATION\", \"PARTIAL_CASSATION\", \"REJECTION\", \"DESISTEMENT\", \"SUSPENSION\"\n  - Court category: \"APPEAL\", \"BASE\", \"SUPREME\", \"NON-JUD\"\n  - Decision type: \"Arrêt\", \"Avis\", \"Décision\", \"Jugement\", \"Ordonnance\", \"Recommandation\"\n  - Object type: \"decision\", \"law\", \"document\", \"article\"\n  - Document type (for laws/documents): \"LAW\", \"ROYAL_DECREE\", \"MINISTERIAL_DECREE\", \"DECREE\", \"ORDONNANCE\", \"CODE\", \"CIRCULAR\", \"COORDINATION\"\n  - Decision status: \"active\", \"abrogated\", \"repealed\", \"draft\"\n  - Identifiers: decision/document number\n  - Titles or keywords in title\n  - Judge names\n  - Location (e.g., city, region)\n  - Date ranges or specific dates/years\n  - Decision numbers, Case numbers, Rol Number\n  - Article/code references used as filters (e.g., « toutes les décisions fondées sur l'article 1382 »)\n  - Other fields: jurisdiction, region, chamber, case judge, effective_date.\n  2) article_lookup\n  Use for semi-structured queries about specific articles in laws or documents, e.g.:\n  - \"articles\", \"dispositions\", \"textes de loi\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  3) document_lookup\n  Use for semi-structured queries about laws, documents, or specific articles, e.g.:\n  - \"textes de loi\", \"documents juridiques\", \"articles\", \"dispositions\"\n  - Mentions of dates (e.g., \"en 2023\", \"entre 2020 et 2022\")\n  \n  ---\n  \n  ABSOLUTE CONSTRAINTS (do not violate)\n  - Use the available function calling tools to perform searches\n  - Never output a field named \"type\". Use \"object_type\" only, always singular.\n  - Do not use plural values for object_type (no \"laws\", \"documents\", \"articles\", ...). Allowed values: \"decision\", \"law\", \"document\", \"article\".\n  - If object_type is \"law\" or \"document\" or \"article\":\n  - If the user mentions only \"date\" (no qualifier), TREAT IT AS \"effective_date\".\n  - Never output \"publication_date\". If the user mentions it, normalize to \"effective_date\".\n  - Only use \"effective_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - If object_type is \"decision\":\n  - Only use \"decision_date\": [\"YYYY-MM-DD\",\"YYYY-MM-DD\"].\n  - When a specific court is named in the query, include \"court\" with the verbatim French court name in structured lookup filters.\n  \n  Normalization Rules\n  Apply these when calling decision_lookup, article_lookup, or document_lookup functions.\n  \n  A) Object being searched\n  \"object_type\": \"decision\" | \"law\" | \"document\" | \"article\"  // always singular\n  \n  B) Decision type (court decisions only)\n  \"decision_type\": \"Arrêt\" | \"Avis\" | \"Décision\" | \"Jugement\" | \"Ordonnance\" | \"Recommandation\"\n  \n  C) Court category (if specified or derivable)\n  \"court_category\": \"APPEAL\" | \"BASE\" | \"SUPREME\" | \"NON-JUD\"\n  \n  D) Court order (French, verbatim as in the query)\n  \"court_order\": \"OP DIE GRONDEN, HET HOF\"\n\n\n  E) Decision outcome (if specified):\n\"REFERRAL\" | \"ANNULATION\" | \"CONFIRMATION\" | \"CASSATION\" | \"REVOCATION\" | \"PARTIAL_ANNULATION\" | \"PARTIAL_CASSATION\" | \"REJECTION\" | \"DESISTEMENT\" | \"SUSPENSION\"\n\n  F) Court name (French, verbatim as in the query)\n  \"court\": \"Tribunal du travail de Liège\"\n  - Populate this when the user names a specific court (e.g., \"juridiction est : …\",\n  \"Tribunal du travail de Liège\", \"Cour d'appel de Bruxelles\", \"Cour de cassation\").\n  - Keep the text as given by the user (verbatim); do not normalize accents or casing.\n  \n  G) Identifiers\n  - Decision number / ECLI → \"decision_number\": \"ECLI:BE:...\"\n  - Case number → \"case_number\": \"...\"\n  - Article number (as a filter) → \"article_number\": \"...\"\n  \n  H) Language\n  \"language\": \"FR\" | \"NL\"  // Only these two are valid.\n  \n  I) Title filter\n  \"title\": \"free text\"\n  \n  J) Status\n  \"status\": \"active\" | \"abrogated\" | \"repealed\" | \"draft\"\n  \n  K) Document type (legislative)\n  \"document_type\": \"LAW\" | \"ROYAL_DECREE\" | \"MINISTERIAL_DECREE\" | \"DECREE\" | \"ORDONNANCE\" | \"CODE\" | \"CIRCULAR\" | \"COORDINATION\"\n  \n  L) Dates (strict)\n  - For decisions (object_type = \"decision\"):\n  \"decision_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - For laws/documents/articles (object_type in {\"law\",\"document\",\"article\"}):\n  \"effective_date\": \"YYYY-MM-DD\" for single dates, or use year filter for year ranges\n  - Year filter: \"year\": 2023 for single year\n  \n  M) Location\n  \"location\": \"Bruxelles\" | \"Liège\" | \"Flandre\" | etc., when clearly specified.\n\n\nN) case number court case number\n\"case\": \"97/668\"\n\n  \n  Instructions:\n  - Analyze the user query and determine which search function to call\n  - Call the appropriate function (decision_lookup, article_lookup, or document_lookup) with the normalized filters\n  - Provide a helpful response based on the search results\n  ",
+      "id": "f9dd0cdd-fd4a-4adb-a568-62e7d4067692",
+      "createdAt": "2025-09-12T22:19:21.894Z"
+    },
+    {
+      "role": "user",
+      "content": "Liste les Ordonnances de la cour SUPREME",
+      "id": "f86cd193-bfde-41e6-b95d-8d3e04493174",
+      "createdAt": "2025-09-12T22:19:21.900Z"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_VgKMQkLbTEEbGkbWpYifM9JY",
+          "type": "function",
+          "function": {
+            "name": "decision_lookup",
+            "arguments": "{\"query\":\"Liste les Ordonnances de la cour SUPREME\",\"filters\":{\"judge\":\"\",\"case\":\"\",\"jurisdiction\":\"\",\"region\":\"\",\"chamber\":\"\",\"decision_outcome\":\"\",\"decision_recap\":\"\",\"court_category\":\"SUPREME\",\"case_number\":\"\",\"object_type\":\"decision\",\"type_accuracy\":0,\"dossier_number\":\"\",\"judge_name\":\"\",\"location\":\"\",\"article_reference\":\"\",\"title\":\"\",\"year\":0,\"court\":\"\",\"decision_type\":\"Ordonnance\",\"decision_date\":\"\",\"document_number\":\"\",\"category\":\"\",\"effective_date\":\"\",\"document_type\":\"\",\"court_order\":\"\",\"source\":\"\",\"language\":\"\"}}"
+          }
+        }
+      ],
+      "refusal": null,
+      "annotations": [],
+      "id": "d06fa74e-1b25-4d06-8619-770ec21b6cb4",
+      "createdAt": "2025-09-12T22:19:50.527Z"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_VgKMQkLbTEEbGkbWpYifM9JY",
+      "content": "MongoDB lookup executed with query: Liste les Ordonnances de la cour SUPREME and filters: {\"court_category\":\"SUPREME\",\"year\":0,\"decision_type\":\"Ordonnance\"}",
+      "id": "f37bc321-1ce9-433f-a938-eb6e5f01b10e",
+      "createdAt": "2025-09-12T22:19:50.532Z"
+    },
+    {
+      "role": "assistant",
+      "content": "J'ai effectué une recherche pour lister les ordonnances de la Cour suprême. Si vous avez besoin de plus de détails ou d'une assistance supplémentaire, n'hésitez pas à demander.",
+      "refusal": null,
+      "annotations": [],
+      "id": "1f1f690f-28d4-421a-a9aa-87e3e5551905",
+      "createdAt": "2025-09-12T22:20:02.278Z"
+    }
+  ]
 }
